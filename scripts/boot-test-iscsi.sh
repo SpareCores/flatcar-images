@@ -46,7 +46,8 @@ case $arch in
     qemu=qemu-system-x86_64 ipxe_target=bin-x86_64-efi/ipxe.efi
     firmware_code=${FIRMWARE_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
     firmware_vars=${FIRMWARE_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
-    qemu_args=(-machine q35 -accel kvm -cpu host -smp 2 -m 2048)
+    # -nodefaults: no empty default CD-ROM (its probe logs sr0 I/O errors); serial and monitor are given explicitly.
+    qemu_args=(-machine q35 -nodefaults -accel kvm -cpu host -smp 2 -m 2048)
     default_timeout=600
     ;;
   arm64)
