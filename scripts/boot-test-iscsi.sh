@@ -54,7 +54,8 @@ case $arch in
     qemu=qemu-system-aarch64 ipxe_target=bin-arm64-efi/ipxe.efi
     firmware_code=${FIRMWARE_CODE:-/usr/share/AAVMF/AAVMF_CODE.fd}
     firmware_vars=${FIRMWARE_VARS:-/usr/share/AAVMF/AAVMF_VARS.fd}
-    qemu_args=(-machine virt -accel tcg -cpu max -smp 4 -m 4096)
+    # neoverse-n1 (Ampere Altra, OCI A1) has no FEAT_MOPS; with -cpu max, the QEMU 8.2 of ubuntu-24.04 mis-emulates SETM, which the 6.18 kernel memset uses.
+    qemu_args=(-machine virt -accel tcg -cpu neoverse-n1 -smp 4 -m 4096)
     default_timeout=2400
     ;;
   *) die "unknown ARCH: $arch (amd64 or arm64)" ;;
