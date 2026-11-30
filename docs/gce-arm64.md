@@ -8,13 +8,14 @@ Every GCE arm64 machine type (T2A, C4A) has a gVNIC network device and nothing e
 
 ## The fork
 
-[SpareCores/flatcar-scripts](https://github.com/SpareCores/flatcar-scripts), branch `gce-arm64`: four commits on top of the upstream release tag (`stable-4757.2.3` at the time of writing):
+[SpareCores/flatcar-scripts](https://github.com/SpareCores/flatcar-scripts), one branch per upstream release tag, a few commits on top of it: `gce-arm64` (`stable-4757.2.3`) and `gce-arm64-beta-4865.1.0` (`beta-4865.1.0`, kernel 6.18). Pass the branch as `fork_ref`. The commits:
 
 | Commit | Change |
 |---|---|
 | `sys-kernel/coreos-modules` | `CONFIG_GVE=m` moved from the amd64 defconfig to `commonconfig`, so arm64 builds the gVNIC driver as a module |
 | `sys-kernel/coreos-kernel` | `coreos-modules` and `coreos-kernel` revision-bumped to `-r1` (portage reuses a binary package whenever the version matches, so without it the unchanged-version kernel would come from Flatcar's cache without the driver); `google-guest-configs` (the dracut module with the GCE disk naming rules) is installed in the initrd on arm64 too |
 | `coreos-base/oem-gce` | `arm64` keyword for `oem-gce`, `google-guest-configs` and `google-compute-engine`, so the GCE OEM sysext is built for arm64; the GCE `grub.cfg` uses the PL011 console (`ttyAMA0`) on arm64 |
+| `sys-auth/google-oslogin` | `arm64` keyword, installed in the image on arm64 too (`coreos-base/coreos` revision-bumped for it) |
 | changelog | entry for the above (for a later proposal to Flatcar, flatcar/Flatcar#2000) |
 
 `bootengine` needs no change: its dracut call installs every network driver of the kernel, so `gve.ko` lands in the initrd as soon as the module exists.
@@ -25,6 +26,7 @@ Dispatch the workflow from `main` (it refuses any other ref):
 
 ```sh
 gh workflow run build-gce-arm64.yml --ref main -f channel=stable -f version=4757.2.3
+# beta: -f channel=beta -f version=4865.1.0 -f fork_ref=gce-arm64-beta-4865.1.0
 # optional: -f fork_ref=gce-arm64 -f fork_repository=SpareCores/flatcar-scripts -f revision=r2
 ```
 
@@ -62,13 +64,14 @@ The fork is tied to one release tag; for a new version it has to be carried over
 ```sh
 git clone https://github.com/SpareCores/flatcar-scripts && cd flatcar-scripts
 git fetch https://github.com/flatcar/scripts --tags
-git switch -c gce-arm64-new stable-4800.0.0          # the new upstream tag
-git cherry-pick stable-4757.2.3..origin/gce-arm64    # the four commits
+git switch -c gce-arm64-beta-4865.1.0 beta-4865.1.0  # the new upstream tag; a new branch name per release
+git cherry-pick stable-4757.2.3..origin/gce-arm64    # the fork's commits
 ```
 
 Then go through what the commits touch, because upstream moves:
 
-- the kernel: the config files are named by kernel series (`commonconfig-6.12`, `amd64_defconfig-6.12`) and the ebuilds by kernel version. After a kernel update the `-r1` revision bump moves to the new `coreos-modules-<ver>.ebuild` and `coreos-kernel-<ver>.ebuild` (`git mv` them to `-<ver>-r1.ebuild`, or `-r2` when upstream already uses `-r1`); `CONFIG_GVE=m` belongs in the `commonconfig` of the new series. Upstream may already have it, in which case the commit shrinks to the rest;
+- the kernel: the config files are named by kernel series (`commonconfig-6.18`, `amd64_defconfig-6.18`) and the ebuilds by kernel version. After a kernel update the `-r1` revision bump moves to the new `coreos-modules-<ver>.ebuild` and `coreos-kernel-<ver>.ebuild` (`git mv` them to `-<ver>-r1.ebuild`, or `-r2` when upstream already uses `-r1`); `CONFIG_GVE=m` belongs in the `commonconfig` of the new series. Upstream may already have it, in which case the commit shrinks to the rest (beta 4865.1.0 still has `CONFIG_GVE=m` in the amd64 defconfig only);
+- the `coreos-base/coreos` ebuild is a symlink revision (`coreos-0.0.1-rN.ebuild`): bump it to one above upstream's, or the changed dependency is masked by the binary package;
 - the keywords and the `coreos-kernel` dependency edit apply to whatever version of `oem-gce`, `google-guest-configs` and `google-compute-engine` the new tag has;
 - the GCE `grub.cfg` (`build_library/oem/gce/grub.cfg`).
 
